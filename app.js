@@ -5153,7 +5153,7 @@ function installPanel() {
       <details class="deviceOptions"><summary>Other devices</summary>
       ${ios ? "" : "<h3>iPhone &amp; iPad</h3><p>In Safari, tap Share, then Add to Home Screen.</p>"}
       <h3>TV browser</h3><p>Bookmark ${customDomain ? "weemovies.online" : "hob32.github.io/MOV732/"} in your browser.</p>
-      ${!android && !ios && !tv && !shieldReady() ? `<h3>Optional desktop extension</h3><p>For Chrome or Edge, <a href="${releaseBase}WeeMovies-Shield.zip">download the Shield extension</a>, unzip it, then load the unpacked folder from the extensions page in Developer mode.</p>` : ""}
+      ${!android && !ios && !tv && !shieldReady() ? `<h3>Optional desktop extension</h3><p>For Chrome or Edge, <a href="${customDomain ? "https://github.com/HOB32/weemovies-online/releases/latest/download/" : releaseBase}WeeMovies-Shield.zip">download the Shield extension</a>, unzip it, then load the unpacked folder from the extensions page in Developer mode.</p>` : ""}
       </details>`
     }
     <label class="liteOption"><input id="lightMode" type="checkbox"> Reduce motion and visual effects</label>
