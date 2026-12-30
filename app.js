@@ -4107,11 +4107,11 @@ function embedPlayer(t) {
     if (wrongTitle.closest(".sheetOpen")) screen.playbackUI.back();
     wrongVersion(tvPending ?? tvActive, true);
   };
-  function wrongVersion(source, manual = false) {
+  function wrongVersion(source, manual = false, more = false) {
     if (!frame || ended || !screen.isConnected) return;
     if (filteredTV && Number.isInteger(source)) {
       if (rejectedTV.has(source)) return;
-      rejectedTV.add(source);
+      if (!more) rejectedTV.add(source);
       triedTV.add(source);
     }
     mismatched = true;
@@ -4127,6 +4127,13 @@ function embedPlayer(t) {
     }
     reportedDuration = 0;
     recentPosition = null;
+    // A failed file need not rule out another copy on the same server.
+    // Keep the audio track, clear the wrong playhead and check the next copy.
+    if (more && playbackPrefs().fallback) {
+      switchTV(source, tvAudio, true, undefined, true);
+      note.textContent = "Checking another copy…";
+      return;
+    }
     failed(true, true, manual);
   }
   function failed(allowBackup = false, wrong = false, manual = false) {
@@ -4325,7 +4332,7 @@ function embedPlayer(t) {
       if (e.data?.type === "wee:tv-mismatch" && e.data.path === current) {
         const id = e.data.id;
         if (id === (tvPending ?? tvActive) && tvSources.some(s => s.id === id))
-          wrongVersion(id);
+          wrongVersion(id, false, e.data.more === true);
         return;
       }
       if (e.data?.type === "wee:tv-sources") return showTVSources(e.data);
@@ -4339,7 +4346,14 @@ function embedPlayer(t) {
         }, 18000);
         return;
       }
-      if (e.data?.type === "wee:tv-unavailable") return failed(true);
+      if (e.data?.type === "wee:tv-unavailable") {
+        const { id, path, more } = e.data;
+        if (id !== undefined) {
+          if (path !== current || id !== (tvPending ?? tvActive) || !tvSources.some(s => s.id === id)) return;
+          if (more === true && playbackPrefs().fallback) return switchTV(id, tvAudio, true);
+        }
+        return failed(true);
+      }
       if (e.data?.type === "wee:tv-error") return failed();
       if (e.data?.type === "wee:tv-ready") {
         if (tvPending !== undefined && tvActive !== tvPending) return;
@@ -4697,7 +4711,7 @@ function embedPlayer(t) {
     $("#shieldState").parentElement.title = $("#shieldState").textContent = shieldLabel();
     retry.hidden = stop.hidden = false;
     expectedSeconds = savedRuntime(t, path);
-    const url = filteredTV ? tvPlayerURL(path) : playerURL(server, path, t.imdb_id);
+    const url = filteredTV ? tvPlayerURL(path) : playerURL(server, path, expected.imdb);
     const language = playbackPrefs().language;
     if (server === playbackServers[0] && /^[a-z]{2}$/.test(language))
       url.searchParams.set("lang", language);
